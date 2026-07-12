@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WriteView Ultra V28 PRO</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/mathlive@0.94.8/dist/mathlive.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+
+    <style>
+        :root {
+            --bg: #fdfcfd; --btn: #f3f4f6; --acc: #a5b4fc; --txt: #475569;
+            --radius: 24px; --shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        /* THÈMES PASTEL SOFT */
+        .theme-lavender { --bg: #f8f7ff; --btn: #efeeff; --acc: #c7d2fe; --txt: #4338ca; }
+        .theme-mint { --bg: #f0fdf4; --btn: #dcfce7; --acc: #86efac; --txt: #166534; }
+        .theme-peach { --bg: #fffaf5; --btn: #ffedd5; --acc: #fdba74; --txt: #9a3412; }
+        .theme-cloud { --bg: #f0f9ff; --btn: #e0f2fe; --acc: #7dd3fc; --txt: #075985; }
+        .theme-rose { --bg: #fff1f2; --btn: #ffe4e6; --acc: #fca5a5; --txt: #9f1239; }
+        .theme-lemon { --bg: #fefce8; --btn: #fef9c3; --acc: #fde047; --txt: #854d0e; }
+
+        * { box-sizing: border-box; transition: background 0.3s, color 0.3s; }
+        
+        body { 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; margin: 0; font-family: 'Varela Round', sans-serif;
+            background: #f1f5f9; padding: 10px;
+        }
+
+        /* WIDGET REDIMENSIONNABLE */
+        .calc-container {
+            width: 420px; 
+            height: 720px; 
+            min-width: 350px;
+            min-height: 650px; 
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex; flex-direction: column; 
+            position: relative;
+            resize: both; 
+            overflow: hidden; 
+            border: 4px solid var(--btn);
+        }
+
+        .shayy-brand { text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--acc); margin-bottom: 12px; flex-shrink: 0; }
+
+        .modes-bar { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; margin-bottom: 10px; }
+        .mode-btn { 
+            white-space: nowrap; padding: 10px 16px; font-size: 0.75rem; font-weight: 700;
+            background: var(--btn); border: none; border-radius: 50px; cursor: pointer; color: var(--txt);
+        }
+        .mode-btn.active { background: var(--acc); color: white; }
+
+        /* ZONE D'AFFICHAGE (S'ajuste au redimensionnement) */
+        #display-zone { 
+            width: 100%; border-radius: 18px; overflow: hidden; 
+            background: var(--bg); border: 1px solid var(--btn); 
+            flex: 1; /* Prend l'espace disponible */
+            display: flex; flex-direction: column;
+            margin-bottom: 12px;
+            min-height: 100px;
+        }
+        #table-wrapper { width: 100%; height: 100%; overflow-y: auto; }
+        .fn-list { display: flex; flex-direction: column; gap: 5px; padding: 8px; background: rgba(0,0,0,0.02); }
+
+        /* ÉCRAN DE SAISIE */
+        .input-area { flex-shrink: 0; }
+        math-field { width: 100%; font-size: 1.5rem; padding: 10px; border-radius: 15px; border: 2px solid var(--btn); background: #fff; margin-bottom: 5px; }
+        .res-out { text-align: right; font-size: 2.2rem; font-weight: 700; color: var(--acc); font-family: 'Quicksand', sans-serif; margin-bottom: 15px; }
+
+        /* CLAVIER (Toujours visible en bas) */
+        .keypad { 
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; 
+            flex-shrink: 0; /* Empêche la compression des touches */
+            padding-bottom: 15px; /* Espace pour le bouton RÉP et DEG */
+        }
+        button.key {
+            border: none; border-radius: 14px; padding: 14px 0; font-weight: 700;
+            background: var(--btn); color: var(--txt); cursor: pointer; font-size: 0.85rem; font-family: inherit;
+        }
+        button.key.orange { background: var(--acc); color: white; }
+        button.key.shift-active { background: var(--txt) !important; color: #fff !important; }
+
+        /* TABLES */
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { background: var(--btn); padding: 10px; position: sticky; top: 0; z-index: 5; }
+        td { padding: 8px; text-align: center; border-bottom: 1px solid rgba(0,0,0,0.03); }
+
+        /* MODALS */
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.2); backdrop-filter: blur(4px); z-index: 2000; justify-content: center; align-items: center; }
+        .modal { background: white; padding: 25px; border-radius: 30px; width: 90%; max-width: 340px; box-shadow: var(--shadow); }
+        .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+
+        /* INDICATEUR DE COIN */
+        .calc-container::after {
+            content: "◢"; position: absolute; bottom: 2px; right: 4px;
+            font-size: 12px; color: var(--acc); pointer-events: none; opacity: 0.5;
+        }
+    </style>
+</head>
+<body class="theme-lavender">
+
+<div class="calc-container" id="widget">
+    <div class="shayy-brand">made by shayyy ✨</div>
+
+    <div class="modes-bar">
+        <button class="mode-btn active" id="btn-calc" onclick="setMode('calc')">Calcul</button>
+        <button class="mode-btn" id="btn-table" onclick="setMode('table')">Tableau</button>
+        <button class="mode-btn" onclick="openModal('themes')">🎨 Thèmes</button>
+    </div>
+
+    <!-- ZONE DYNAMIQUE -->
+    <div id="display-zone">
+        <div id="table-wrapper"><table id="table-content"></table></div>
+        <div class="fn-list" id="fn-list" style="display:none"></div>
+    </div>
+
+    <!-- SAISIE -->
+    <div class="input-area">
+        <math-field id="main-field" virtual-keyboard-mode="manual">0</math-field>
+        <div class="res-out" id="main-result">0</div>
+    </div>
+
+    <!-- CLAVIER COMPLET -->
+    <div class="keypad">
+        <button class="key orange" id="shift-btn" onclick="toggleShift()">2nd</button>
+        <button class="key" onclick="ins('\\frac{#?}{#?}')">a/b</button>
+        <button class="key" onclick="ins('#?^{#?}')">xⁿ</button>
+        <button class="key orange" onclick="clearAll()">AC</button>
+        <button class="key orange" onclick="back()">DEL</button>
+        <button class="key" onclick="openModal('adv')" style="background:var(--txt); color:#fff;">M+</button>
+
+        <button class="key" onclick="ins('\\sin(')" data-main="sin" data-shift="\\arcsin(" data-shift-label="asin">sin</button>
+        <button class="key" onclick="ins('\\cos(')" data-main="cos" data-shift="\\arccos(" data-shift-label="acos">cos</button>
+        <button class="key" onclick="ins('\\tan(')" data-main="tan" data-shift="\\arctan(" data-shift-label="atan">tan</button>
+        <button class="key" onclick="ins('e^{#?}')" data-main="eˣ" data-shift="10^{#?}" data-shift-label="10ˣ">eˣ</button>
+        <button class="key" onclick="ins('\\ln(')" data-main="ln" data-shift="\\log_{10}(" data-shift-label="log">ln</button>
+        <button class="key" onclick="ins('x')">x</button>
+
+        <button class="key" onclick="ins('7')">7</button>
+        <button class="key" onclick="ins('8')">8</button>
+        <button class="key" onclick="ins('9')">9</button>
+        <button class="key orange" onclick="ins('\\div')">÷</button>
+        <button class="key" onclick="ins('(')">(</button>
+        <button class="key" onclick="ins(')')">)</button>
+
+        <button class="key" onclick="ins('4')">4</button>
+        <button class="key" onclick="ins('5')">5</button>
+        <button class="key" onclick="ins('6')">6</button>
+        <button class="key orange" onclick="ins('\\times')">×</button>
+        <button class="key" onclick="ins('y')">y</button>
+        <button class="key" onclick="ins('t')">t</button>
+
+        <button class="key" onclick="ins('1')">1</button>
+        <button class="key" onclick="ins('2')">2</button>
+        <button class="key" onclick="ins('3')">3</button>
+        <button class="key orange" onclick="ins('-')">-</button>
+        <button class="key orange" style="grid-column: span 2" onclick="handleEnter()">=</button>
+
+        <!-- DERNIÈRE LIGNE CRITIQUE -->
+        <button class="key" onclick="ins('0')">0</button>
+        <button class="key" onclick="ins('.')">.</button>
+        <button class="key" onclick="ins('\\pi')">π</button>
+        <button class="key orange" onclick="ins('+')">+</button>
+        <button class="key" onclick="ins('ans')">RÉP</button>
+        <button class="key" onclick="toggleDRG()" id="drg">DEG</button>
+    </div>
+</div>
+
+<!-- MODAL THÈMES -->
+<div id="modal-themes" class="overlay">
+    <div class="modal">
+        <h3 style="margin:0; text-align:center;">Thèmes Pastel Soft</h3>
+        <div class="theme-grid">
+            <button class="key" onclick="applyTheme('lavender')">🌸</button>
+            <button class="key" onclick="applyTheme('mint')">🌿</button>
+            <button class="key" onclick="applyTheme('peach')">🍑</button>
+            <button class="key" onclick="applyTheme('cloud')">☁️</button>
+            <button class="key" onclick="applyTheme('rose')">🌹</button>
+            <button class="key" onclick="applyTheme('lemon')">🍋</button>
+        </div>
+        <button class="key orange" style="width:100%; margin-top:20px;" onclick="saveAsDefault()">Sauver par défaut ⭐</button>
+        <button class="key" style="width:100%; margin-top:10px;" onclick="closeM()">Fermer</button>
+    </div>
+</div>
+
+<div id="modal-adv" class="overlay">
+    <div class="modal">
+        <h3 style="margin:0 0 15px 0; text-align: center;">Math+</h3>
+        <div class="keypad" style="grid-template-columns: repeat(2, 1fr);">
+            <button class="key" onclick="ins('\\left| #? \\right|'); closeM();">|x|</button>
+            <button class="key" onclick="ins('\\sqrt[#?]{#?}'); closeM();">ⁿ√</button>
+            <button class="key" onclick="ins('\\log_{#?}(#?)'); closeM();">logᵦ</button>
+            <button class="key" onclick="ins('i'); closeM();">i</button>
+            <button class="key" onclick="ins('\\sum_{i=#?}^{#?}'); closeM();">∑</button>
+            <button class="key" onclick="ins('\\int_{#?}^{#?}'); closeM();">∫</button>
+        </div>
+        <button class="key orange" style="width:100%; margin-top:15px;" onclick="closeM()">Fermer</button>
+    </div>
+</div>
+
+<script>
+    const mf = document.getElementById('main-field');
+    const resDisp = document.getElementById('main-result');
+    let isShift = false, currentMode = 'calc', lastAns = 0, angle = 'DEG', selectedFnIdx = 0;
+    let functions = [];
+
+    window.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleEnter(); } });
+
+    window.onload = () => { 
+        const saved = localStorage.getItem('wv-default-theme');
+        if(saved) applyTheme(saved);
+        setMode('calc'); 
+    };
+
+    function applyTheme(t) { document.body.className = 'theme-' + t; }
+    function saveAsDefault() {
+        const currentTheme = document.body.className.replace('theme-', '');
+        localStorage.setItem('wv-default-theme', currentTheme);
+        alert("Thème par défaut enregistré !");
+    }
+
+    function setMode(m) {
+        currentMode = m;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-'+m).classList.add('active');
+        document.getElementById('table-wrapper').style.display = (m === 'table') ? 'block' : 'none';
+        document.getElementById('fn-list').style.display = (m === 'table') ? 'flex' : 'none';
+        if(m === 'table') updateTable(selectedFnIdx);
+    }
+
+    function handleEnter() {
+        if (currentMode === 'table') addFn();
+        else calculate();
+    }
+
+    function toggleShift() { 
+        isShift = !isShift; 
+        document.getElementById('shift-btn').classList.toggle('shift-active', isShift);
+        document.querySelectorAll('.key[data-shift]').forEach(k => {
+            k.innerText = isShift ? k.dataset.shiftLabel : k.dataset.main;
+        });
+    }
+
+    function ins(v) {
+        let val = v;
+        if (isShift && event.currentTarget && event.currentTarget.hasAttribute('data-shift')) {
+            val = event.currentTarget.getAttribute('data-shift');
+            toggleShift();
+        }
+        mf.insert(val); mf.focus();
+    }
+
+    function cleanLaTeX(raw) {
+        return raw.replace(/\\frac{([^}]*)}{([^}]*)}/g, "($1)/($2)")
+                  .replace(/\\sqrt{([^}]*)}/g, "sqrt($1)")
+                  .replace(/\\div/g, "/")
+                  .replace(/\\times/g, "*")
+                  .replace(/e\^{([^}]*)}/g, "exp($1)")
+                  .replace(/\\pi/g, "pi")
+                  .replace(/\\ln/g, "log")
+                  .replace(/\^{([^}]*)}/g, "^($1)")
+                  .replace(/\{/g, "(").replace(/\}/g, ")");
+    }
+
+    function calculate() {
+        try {
+            const expr = cleanLaTeX(mf.value);
+            const r = math.evaluate(expr, {ans: lastAns, x:0, y:0, t:0});
+            lastAns = r;
+            resDisp.innerText = math.format(r, {precision: 10});
+        } catch(e) { resDisp.innerText = "Erreur"; }
+    }
+
+    function addFn() {
+        if(!mf.value || mf.value === "0") return;
+        functions.push({ formula: mf.value, name: "f"+(functions.length+1) });
+        mf.value = "";
+        selectedFnIdx = functions.length - 1;
+        updateFnList();
+        updateTable(selectedFnIdx);
+    }
+
+    function updateFnList() {
+        const list = document.getElementById('fn-list');
+        list.innerHTML = functions.map((f, i) => `
+            <div class="fn-item ${i === selectedFnIdx ? 'selected-fn' : ''}" onclick="selectFn(${i})">
+                <span><b>${f.name}</b> = ${f.formula}</span>
+                <span onclick="removeFn(${i}, event)" style="color:red; font-weight:bold; cursor:pointer;">×</span>
+            </div>
+        `).join('');
+    }
+
+    function selectFn(i) { selectedFnIdx = i; updateFnList(); updateTable(i); }
+    function removeFn(i, e) { e.stopPropagation(); functions.splice(i, 1); selectedFnIdx = Math.max(0, functions.length - 1); updateFnList(); updateTable(selectedFnIdx); }
+
+    function updateTable(idx) {
+        const table = document.getElementById('table-content');
+        if(functions.length === 0 || !functions[idx]) {
+            table.innerHTML = "<tr><td style='padding:20px; text-align:center; opacity:0.5'>Saisissez f(x) et tapez [=]</td></tr>";
+            return;
+        }
+        const f = functions[idx];
+        const expr = cleanLaTeX(f.formula);
+        let html = `<tr style="background:var(--btn)"><th>x</th><th>${f.name}(x)</th></tr>`;
+        for(let x = -2; x <= 2; x += 1) {
+            try { let y = math.evaluate(expr, {x: x}); html += `<tr><td>${x}</td><td>${math.format(y, 4)}</td></tr>`; }
+            catch(e) { html += `<tr><td>${x}</td><td>Err</td></tr>`; }
+        }
+        table.innerHTML = html;
+    }
+
+    function openModal(id) { document.getElementById('modal-'+id).style.display = 'flex'; }
+    function closeM() { document.querySelectorAll('.overlay').forEach(o => o.style.display = 'none'); }
+    function clearAll() { mf.value = ""; resDisp.innerText = "0"; functions = []; updateFnList(); updateTable(0); }
+    function back() { mf.executeCommand('deleteBackward'); }
+    function toggleDRG() { angle = (angle==='DEG')?'RAD':'DEG'; document.getElementById('drg').innerText = angle; }
+</script>
+</body>
+</html>
